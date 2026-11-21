@@ -5,3 +5,7 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .DS_Store
+
+# re-include tests (a global gitignore excludes test*)
+!tests/
+!test_*.py
