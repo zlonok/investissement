@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<script>
+  // Apply the stored theme before first paint (storage may be unavailable).
+  (function () {
+    try {
+      var t = localStorage.getItem("weinstein-theme");
+      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) { /* ignore */ }
+  })();
+</script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4;
+  --surface: #fcfcfb;
+  --surface-2: #f0efec;
+  --border: #e2e1dc;
+  --text: #0b0b0b;
+  --text-2: #52514e;
+  --text-3: #7a7974;
+  --accent: #2a78d6;
+  --accent-soft: rgba(42,120,214,.12);
+  --up: #008300;
+  --down: #d03b3a;
+  --s1: #7d7c77; --s1-bg: rgba(125,124,119,.10);
+  --s2: #008300; --s2-bg: rgba(0,131,0,.09);
+  --s3: #b87d00; --s3-bg: rgba(237,161,0,.13);
+  --s4: #d03b3a; --s4-bg: rgba(227,73,72,.10);
+  --ma: #2a78d6;
+  --ma10: #6250d6;
+  --res: #b87d00;
+  --stop: #d03b3a;
+  --shadow: 0 10px 40px rgba(0,0,0,.18);
+  --row-hover: #f0efec;
+  --row-sel: rgba(42,120,214,.10);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121211; --surface: #1a1a19; --surface-2: #232321; --border: #30302d;
+    --text: #f0efec; --text-2: #c3c2b7; --text-3: #8f8e86;
+    --accent: #3987e5; --accent-soft: rgba(57,135,229,.18);
+    --up: #0ca30c; --down: #e66767;
+    --s1: #9a9991; --s1-bg: rgba(154,153,145,.10);
+    --s2: #0ca30c; --s2-bg: rgba(12,163,12,.11);
+    --s3: #c98500; --s3-bg: rgba(201,133,0,.14);
+    --s4: #e66767; --s4-bg: rgba(230,103,103,.12);
+    --ma: #3987e5; --ma10: #9085e9; --res: #c98500; --stop: #e66767;
+    --shadow: 0 10px 40px rgba(0,0,0,.55);
+    --row-hover: #232321; --row-sel: rgba(57,135,229,.16);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121211; --surface: #1a1a19; --surface-2: #232321; --border: #30302d;
+  --text: #f0efec; --text-2: #c3c2b7; --text-3: #8f8e86;
+  --accent: #3987e5; --accent-soft: rgba(57,135,229,.18);
+  --up: #0ca30c; --down: #e66767;
+  --s1: #9a9991; --s1-bg: rgba(154,153,145,.10);
+  --s2: #0ca30c; --s2-bg: rgba(12,163,12,.11);
+  --s3: #c98500; --s3-bg: rgba(201,133,0,.14);
+  --s4: #e66767; --s4-bg: rgba(230,103,103,.12);
+  --ma: #3987e5; --ma10: #9085e9; --res: #c98500; --stop: #e66767;
+  --shadow: 0 10px 40px rgba(0,0,0,.55);
+  --row-hover: #232321; --row-sel: rgba(57,135,229,.16);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.num { font-variant-numeric: tabular-nums; }
+button, input, select { font: inherit; color: inherit; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 20px 16px 40px; }
+
+/* header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.top h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
+.top .sub { color: var(--text-2); font-size: 13px; margin-top: 2px; }
+.icon-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.icon-btn:hover { background: var(--surface-2); }
+
+/* summary pills */
+.summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); cursor: pointer; user-select: none; transition: background .12s, border-color .12s; }
+.pill:hover { background: var(--surface-2); }
+.pill[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.pill .dot { width: 9px; height: 9px; border-radius: 50%; }
+.pill b { font-variant-numeric: tabular-nums; font-weight: 650; }
+.pill .lbl { color: var(--text-2); }
+
+/* toolbar */
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.toolbar input[type=search] { flex: 1 1 220px; min-width: 0; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
+.toolbar select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
+.toolbar .count { color: var(--text-2); font-size: 13px; margin-left: auto; }
+input:focus-visible, select:focus-visible, button:focus-visible, tr:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* table */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 9px 10px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); }
+th { font-size: 12px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .03em; position: sticky; top: 0;
+  background: var(--surface); cursor: pointer; user-select: none; }
+th.r, td.r { text-align: right; }
+th .arrow { opacity: .35; margin-left: 3px; }
+th[aria-sort] .arrow { opacity: 1; color: var(--accent); }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--row-hover); }
+tbody tr.sel { background: var(--row-sel); }
+td.name { max-width: 240px; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
+td.tk { font-weight: 650; }
+.muted { color: var(--text-3); }
+.empty { padding: 30px; text-align: center; color: var(--text-2); }
+
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 650; border: 1px solid transparent; }
+.st1 { color: var(--s1); background: var(--s1-bg); border-color: var(--s1); }
+.st2 { color: var(--s2); background: var(--s2-bg); border-color: var(--s2); }
+.st3 { color: var(--s3); background: var(--s3-bg); border-color: var(--s3); }
+.st4 { color: var(--s4); background: var(--s4-bg); border-color: var(--s4); }
+.st0 { color: var(--text-3); border-color: var(--border); }
+.pending { font-size: 11px; color: var(--text-2); margin-left: 4px; }
+.sig { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+.sig-buy { background: var(--s2); color: #fff; }
+.sig-watch { background: var(--accent-soft); color: var(--accent); }
+.sig-reduce { background: var(--s3-bg); color: var(--s3); }
+.sig-sell { background: var(--s4); color: #fff; }
+.sig-neutral { color: var(--text-2); background: var(--surface-2); }
+.sig-insuff { color: var(--text-3); border: 1px dashed var(--border); }
+.dir-up { color: var(--up); } .dir-down { color: var(--down); } .dir-flat { color: var(--text-3); }
+.scorebar { display: inline-flex; align-items: center; gap: 6px; }
+.scorebar i { display: inline-block; width: 44px; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.scorebar i span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
+.pager { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; gap: 8px; flex-wrap: wrap; color: var(--text-2); font-size: 13px; }
+.pager .btns { display: flex; gap: 6px; }
+.pager button { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.pager button:disabled { opacity: .4; cursor: default; }
+
+.failures { margin: 0 0 14px; padding: 10px 14px; font-size: 13px; color: var(--text-2); }
+.failures ul { margin: 6px 0 0; padding-left: 18px; }
+.foot { margin-top: 18px; color: var(--text-3); font-size: 12px; display: grid; gap: 6px; }
+.foot .params span { margin-right: 12px; white-space: nowrap; display: inline-block; }
+.hint { color: var(--text-3); font-size: 12px; }
+kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--surface); }
+
+/* detail drawer */
+.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 20; }
+.backdrop.open { opacity: 1; pointer-events: auto; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(1180px, 100vw); background: var(--bg); box-shadow: var(--shadow);
+  transform: translateX(102%); transition: transform .18s ease-out; z-index: 30; display: flex; flex-direction: column; }
+.drawer.open { transform: none; }
+.dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.dhead h2 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dhead .dname { color: var(--text-2); font-size: 13px; margin-top: 2px; }
+.dhead .nav { display: flex; gap: 6px; }
+.dbody { overflow-y: auto; padding: 14px 16px 24px; display: grid; gap: 14px; grid-auto-rows: max-content; align-content: start; flex: 1 1 auto; min-height: 0; }
+.ctools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: transparent; padding: 5px 11px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); cursor: pointer; padding: 4px 6px; }
+.legend-stages { display: inline-flex; gap: 10px; font-size: 12px; color: var(--text-2); margin-left: auto; flex-wrap: wrap; }
+.legend-stages span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; background: var(--c); opacity: .55; }
+.chart-card { position: relative; padding: 0; overflow: hidden; }
+#chart { height: clamp(460px, calc(100vh - 150px), 820px); width: 100%; }
+.ohlc { position: absolute; top: 8px; left: 10px; z-index: 5; font-size: 12px; pointer-events: none; color: var(--text-2);
+  background: color-mix(in srgb, var(--surface) 85%, transparent); padding: 4px 8px; border-radius: 6px; line-height: 1.6; max-width: calc(100% - 90px); }
+.ohlc b { color: var(--text); font-weight: 600; }
+.ohlc .k { color: var(--text-3); margin-right: 2px; }
+.ohlc .g { margin-right: 10px; display: inline-block; }
+.info { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.info .card { padding: 14px 16px; }
+.info h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); font-weight: 600; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13px; }
+.kv dt { color: var(--text-2); }
+.kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.check { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 13px; }
+.check li { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 6px; }
+.check .ic { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; }
+.check .ok .ic { background: var(--s2-bg); color: var(--s2); }
+.check .ko .ic { background: var(--s4-bg); color: var(--s4); }
+.check .na .ic { background: var(--surface-2); color: var(--text-3); }
+.check .det { color: var(--text-3); font-size: 12px; text-align: right; }
+.warnlist { margin: 0; padding-left: 18px; font-size: 13px; color: var(--text-2); }
+
+@media (max-width: 720px) {
+  .wrap { padding: 14px 16px 30px; }
+  #chart { height: clamp(440px, calc(100vh - 190px), 640px); }
+  .hide-sm { display: none; }
+  .legend-stages { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 id="title"></h1>
+      <div class="sub" id="subtitle"></div>
+    </div>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Changer de thème"><span id="themeIcon">◐</span><span id="themeLabel">Thème</span></button>
+  </header>
+
+  <section class="summary" id="summary" aria-label="Synthèse"></section>
+  <div class="card failures" id="failures" hidden></div>
+
+  <section class="toolbar" aria-label="Filtres">
+    <input type="search" id="q" placeholder="Rechercher un ticker ou un nom…  ( / )" autocomplete="off">
+    <select id="fStage" aria-label="Filtre stade">
+      <option value="all">Tous les stades</option>
+      <option value="1">Stage 1 — base</option>
+      <option value="2">Stage 2 — hausse</option>
+      <option value="3">Stage 3 — sommet</option>
+      <option value="4">Stage 4 — baisse</option>
+      <option value="0">Historique insuffisant</option>
+    </select>
+    <select id="fSignal" aria-label="Filtre signal"><option value="all">Tous les signaux</option></select>
+    <select id="pageSize" aria-label="Lignes par page">
+      <option value="25">25 / page</option><option value="50" selected>50 / page</option><option value="100">100 / page</option><option value="100000">Tout</option>
+    </select>
+    <button class="icon-btn" id="csvBtn" type="button">⇩ Export CSV</button>
+    <span class="count" id="count"></span>
+  </section>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table id="tbl">
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="pager" id="pager"></div>
+  </div>
+
+  <footer class="foot">
+    <div class="hint">Clic sur une ligne pour le graphique détaillé · <kbd>↑</kbd> <kbd>↓</kbd> naviguer · <kbd>Entrée</kbd> ouvrir · <kbd>Échap</kbd> fermer · <kbd>/</kbd> rechercher</div>
+    <div class="params" id="params"></div>
+    <div>⚠ Outil d'analyse technique fondé sur la méthode Stage Analysis de Stan Weinstein. Ce n'est pas un conseil en investissement.
+      Données Yahoo Finance (yfinance), sans garantie d'exactitude ni d'exhaustivité.</div>
+  </footer>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Détail du ticker">
+  <div class="dhead">
+    <div>
+      <h2 id="dTitle"></h2>
+      <div class="dname" id="dName"></div>
+    </div>
+    <div class="nav">
+      <button class="icon-btn" id="prevBtn" type="button" title="Précédent (↑)">↑</button>
+      <button class="icon-btn" id="nextBtn" type="button" title="Suivant (↓)">↓</button>
+      <button class="icon-btn" id="closeBtn" type="button" title="Fermer (Échap)">✕</button>
+    </div>
+  </div>
+  <div class="dbody">
+    <div class="ctools">
+      <div class="seg" id="periods">
+        <button type="button" data-y="1">1A</button><button type="button" data-y="2" aria-pressed="true">2A</button><button type="button" data-y="5">5A</button><button type="button" data-y="0">Max</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="tMa10"> MM10</label>
+      <label class="toggle"><input type="checkbox" id="tVolAvg" checked> Vol. moyen 4 sem.</label>
+      <label class="toggle"><input type="checkbox" id="tBands" checked> Bandes de stade</label>
+      <div class="legend-stages">
+        <span style="--c:var(--s1)">Stage 1</span><span style="--c:var(--s2)">Stage 2</span><span style="--c:var(--s3)">Stage 3</span><span style="--c:var(--s4)">Stage 4</span>
+      </div>
+    </div>
+    <div class="card chart-card">
+      <div class="ohlc num" id="ohlc"></div>
+      <div id="chart"></div>
+    </div>
+    <div class="info" id="info"></div>
+  </div>
+</aside>
+
+<script>/*__LWC_LIBRARY__*/</script>
+<script id="data" type="application/json">__DATA_JSON__</script>
+<script>
+(function () {
+"use strict";
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const META = DATA.meta, ROWS = DATA.rows, DETAIL = DATA.detail;
+const LWC = window.LightweightCharts;
+const $ = (id) => document.getElementById(id);
+
+const SIGNALS = ["ACHAT (cassure)", "SURVEILLER (base)", "ALLÉGER", "VENTE / SHORT", "NEUTRE", "HISTORIQUE INSUFFISANT"];
+const SIG_CLASS = {"ACHAT (cassure)": "sig-buy", "SURVEILLER (base)": "sig-watch", "ALLÉGER": "sig-reduce",
+  "VENTE / SHORT": "sig-sell", "NEUTRE": "sig-neutral", "HISTORIQUE INSUFFISANT": "sig-insuff"};
+const STAGE_LABEL = {0: "N/D", 1: "Stage 1", 2: "Stage 2", 3: "Stage 3", 4: "Stage 4"};
+const STAGE_DESC = {1: "base", 2: "hausse", 3: "sommet", 4: "baisse"};
+
+// ---------------------------------------------------------------- formatting
+const nf = (d) => new Intl.NumberFormat("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
+const NF = {0: nf(0), 1: nf(1), 2: nf(2), 3: nf(3), 4: nf(4)};
+function fmt(v, d = 2) { return v == null || Number.isNaN(v) ? "–" : NF[d].format(v); }
+function fmtSigned(v, d = 1) { return v == null ? "–" : (v > 0 ? "+" : "") + NF[d].format(v); }
+function fmtPrice(v) { if (v == null) return "–"; const a = Math.abs(v); return NF[a >= 1000 ? 0 : a >= 10 ? 2 : a >= 1 ? 3 : 4].format(v); }
+function fmtVol(v) {
+  if (v == null) return "–";
+  if (v >= 1e9) return NF[2].format(v / 1e9) + " Md";
+  if (v >= 1e6) return NF[2].format(v / 1e6) + " M";
+  if (v >= 1e3) return NF[1].format(v / 1e3) + " k";
+  return NF[0].format(v);
+}
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c])); }
+function dirArrow(d) {
+  if (d == null) return '<span class="dir-flat">–</span>';
+  if (d > 0) return '<span class="dir-up" title="en hausse">▲</span>';
+  if (d < 0) return '<span class="dir-down" title="en baisse">▼</span>';
+  return '<span class="dir-flat" title="stable">►</span>';
+}
+function stageBadge(r) {
+  const s = r.sufficient ? r.stage : 0;
+  let h = `<span class="badge st${s}" title="${s ? STAGE_DESC[s] : "historique insuffisant"}">${s ? "S" + s : "N/D"}${r.stage_alert ? " ⚠" : ""}</span>`;
+  if (r.stage_pending) h += `<span class="pending" title="changement en attente de confirmation">→S${r.stage_pending}</span>`;
+  return h;
+}
+function sigBadge(s) { return `<span class="sig ${SIG_CLASS[s] || "sig-neutral"}">${esc(s)}</span>`; }
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+// ---------------------------------------------------------------- theme
+function currentTheme() {
+  const t = document.documentElement.getAttribute("data-theme");
+  if (t) return t;
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+function paintThemeBtn() {
+  const dark = currentTheme() === "dark";
+  $("themeIcon").textContent = dark ? "☀" : "☾";
+  $("themeLabel").textContent = dark ? "Clair" : "Sombre";
+}
+$("themeBtn").addEventListener("click", () => {
+  const next = currentTheme() === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  try { localStorage.setItem("weinstein-theme", next); } catch (e) { /* ignore */ }
+  paintThemeBtn();
+  if (state.open) renderChart(state.open, true);
+});
+if (window.matchMedia) {
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  const onChange = () => { paintThemeBtn(); if (state.open && !document.documentElement.getAttribute("data-theme")) renderChart(state.open, true); };
+  if (mq.addEventListener) mq.addEventListener("change", onChange);
+}
+
+// ---------------------------------------------------------------- state
+const state = {sortKey: "score", sortDir: -1, stage: "all", signal: "all", q: "", page: 0, pageSize: 50,
+  sel: null, open: null, years: 2, view: []};
+
+const COLS = [
+  {key: "ticker", label: "Ticker", cls: "tk", html: (r) => esc(r.ticker)},
+  {key: "name", label: "Nom", cls: "name hide-sm", html: (r) => `<span title="${esc(r.name)}">${esc(r.name) || '<span class="muted">–</span>'}</span>`},
+  {key: "stage", label: "Stade", html: stageBadge, sortVal: (r) => (r.sufficient ? r.stage : 9) + (r.stage_alert ? 0.5 : 0)},
+  {key: "signal", label: "Signal", html: (r) => sigBadge(r.signal), sortVal: (r) => SIGNALS.indexOf(r.signal)},
+  {key: "close", label: "Cours", cls: "r num", html: (r) => fmtPrice(r.close)},
+  {key: "dist_pct", label: "Écart MM30", cls: "r num", html: (r) => r.dist_pct == null ? "–" : fmtSigned(r.dist_pct, 1) + " %"},
+  {key: "slope", label: "Pente %/sem", cls: "r num", html: (r) => `${fmtSigned(r.slope, 2)} ${dirArrow(r.slope_dir)}`},
+  {key: "mrs", label: "MRS", cls: "r num", html: (r) => `${fmtSigned(r.mrs, 1)} ${dirArrow(r.mrs_dir)}`},
+  {key: "weeks_since_up", label: "Sem. cassure", cls: "r num", html: (r) => r.weeks_since_up == null ? '<span class="muted">–</span>' : fmt(r.weeks_since_up, 0)},
+  {key: "vol_ratio", label: "Ratio vol.", cls: "r num", html: (r) => r.vol_ratio == null ? '<span class="muted">–</span>' : "×" + fmt(r.vol_ratio, 1)},
+  {key: "score", label: "Score", cls: "r num", html: (r) => r.score == null ? "–" :
+    `<span class="scorebar"><i><span style="width:${r.score}%"></span></i>${fmt(r.score, 0)}</span>`},
+];
+
+// ---------------------------------------------------------------- header & summary
+$("title").textContent = META.title;
+$("subtitle").textContent = `Semaine du ${frDate(META.data_week)}${META.include_partial ? " (semaine en cours incluse)" : " (dernière semaine clôturée)"} · ${ROWS.length} tickers · généré le ${META.generated}`;
+function frDate(s) { if (!s) return "n/d"; const [y, m, d] = s.split("-"); return `${d}/${m}/${y}`; }
+$("params").innerHTML = "Paramètres : " + Object.entries(META.params).map(([k, v]) => `<span><b>${esc(k)}</b> ${esc(v)}</span>`).join("");
+
+function renderSummary() {
+  const counts = {0: 0, 1: 0, 2: 0, 3: 0, 4: 0};
+  ROWS.forEach((r) => counts[r.sufficient ? r.stage : 0]++);
+  const buys = ROWS.filter((r) => r.signal === "ACHAT (cassure)").length;
+  const pills = [
+    {f: "stage", v: "all", lbl: "Tous", n: ROWS.length, c: "var(--accent)"},
+    ...[1, 2, 3, 4].map((s) => ({f: "stage", v: String(s), lbl: `Stage ${s}`, n: counts[s], c: `var(--s${s})`})),
+  ];
+  if (counts[0]) pills.push({f: "stage", v: "0", lbl: "Hist. insuffisant", n: counts[0], c: "var(--text-3)"});
+  pills.push({f: "signal", v: "ACHAT (cassure)", lbl: "Signaux ACHAT", n: buys, c: "var(--s2)"});
+  let h = pills.map((p) => {
+    const pressed = p.f === "stage" ? (state.stage === p.v && state.signal === "all") : state.signal === p.v;
+    return `<button type="button" class="pill" data-f="${p.f}" data-v="${esc(p.v)}" aria-pressed="${pressed}"><span class="dot" style="background:${p.c}"></span><span class="lbl">${esc(p.lbl)}</span><b>${p.n}</b></button>`;
+  }).join("");
+  if (META.failures.length) h += `<button type="button" class="pill" id="failPill" aria-pressed="${!$("failures").hidden}"><span class="dot" style="background:var(--s4)"></span><span class="lbl">Échecs</span><b>${META.failures.length}</b></button>`;
+  $("summary").innerHTML = h;
+}
+$("summary").addEventListener("click", (e) => {
+  const b = e.target.closest(".pill"); if (!b) return;
+  if (b.id === "failPill") { $("failures").hidden = !$("failures").hidden; renderSummary(); return; }
+  if (b.dataset.f === "stage") { state.stage = b.dataset.v; state.signal = "all"; }
+  else { state.signal = state.signal === b.dataset.v ? "all" : b.dataset.v; state.stage = "all"; }
+  $("fStage").value = state.stage; $("fSignal").value = state.signal;
+  state.page = 0; refresh();
+});
+if (META.failures.length) {
+  $("failures").innerHTML = `<b>Tickers non analysés (${META.failures.length})</b><ul>` +
+    META.failures.map((f) => `<li><b>${esc(f.ticker)}</b> — ${esc(f.reason)}</li>`).join("") + "</ul>";
+}
+
+// ---------------------------------------------------------------- table
+SIGNALS.forEach((s) => { if (ROWS.some((r) => r.signal === s)) $("fSignal").insertAdjacentHTML("beforeend", `<option>${esc(s)}</option>`); });
+$("thead").innerHTML = COLS.map((c) => `<th class="${c.cls || ""}" data-k="${c.key}" scope="col">${esc(c.label)}<span class="arrow">↕</span></th>`).join("");
+$("thead").addEventListener("click", (e) => {
+  const th = e.target.closest("th"); if (!th) return;
+  const k = th.dataset.k;
+  if (state.sortKey === k) state.sortDir = -state.sortDir; else { state.sortKey = k; state.sortDir = ["ticker", "name", "stage", "signal"].includes(k) ? 1 : -1; }
+  refresh();
+});
+
+function filtered() {
+  const q = state.q.trim().toLowerCase();
+  const col = COLS.find((c) => c.key === state.sortKey);
+  const val = col && col.sortVal ? col.sortVal : (r) => r[state.sortKey];
+  return ROWS.filter((r) => {
+    const s = r.sufficient ? r.stage : 0;
+    if (state.stage !== "all" && String(s) !== state.stage) return false;
+    if (state.signal !== "all" && r.signal !== state.signal) return false;
+    if (q && !(r.ticker.toLowerCase().includes(q) || (r.name || "").toLowerCase().includes(q))) return false;
+    return true;
+  }).sort((a, b) => {
+    const va = val(a), vb = val(b);
+    if (va == null && vb == null) return a.ticker.localeCompare(b.ticker);
+    if (va == null) return 1;
+    if (vb == null) return -1;
+    const c = typeof va === "string" ? va.localeCompare(vb, "fr") : va - vb;
+    return c !== 0 ? c * state.sortDir : a.ticker.localeCompare(b.ticker);
+  });
+}
+
+function refresh() {
+  state.view = filtered();
+  const pages = Math.max(1, Math.ceil(state.view.length / state.pageSize));
+  state.page = Math.min(state.page, pages - 1);
+  const start = state.page * state.pageSize;
+  const slice = state.view.slice(start, start + state.pageSize);
+  document.querySelectorAll("#thead th").forEach((th) => {
+    const on = th.dataset.k === state.sortKey;
+    if (on) th.setAttribute("aria-sort", state.sortDir > 0 ? "ascending" : "descending"); else th.removeAttribute("aria-sort");
+    th.querySelector(".arrow").textContent = on ? (state.sortDir > 0 ? "↑" : "↓") : "↕";
+  });
+  $("tbody").innerHTML = slice.length ? slice.map((r) =>
+    `<tr data-t="${esc(r.ticker)}" tabindex="-1" class="${r.ticker === state.sel ? "sel" : ""}">` +
+    COLS.map((c) => `<td class="${c.cls || ""}">${c.html(r)}</td>`).join("") + "</tr>").join("")
+    : `<tr><td colspan="${COLS.length}" class="empty">Aucun ticker ne correspond aux filtres.</td></tr>`;
+  $("count").textContent = `${state.view.length} / ${ROWS.length} tickers`;
+  $("pager").innerHTML = state.view.length > state.pageSize
+    ? `<span>Page ${state.page + 1} / ${pages}</span><span class="btns"><button type="button" data-p="0" ${state.page === 0 ? "disabled" : ""}>«</button><button type="button" data-p="${state.page - 1}" ${state.page === 0 ? "disabled" : ""}>‹ Préc.</button><button type="button" data-p="${state.page + 1}" ${state.page >= pages - 1 ? "disabled" : ""}>Suiv. ›</button><button type="button" data-p="${pages - 1}" ${state.page >= pages - 1 ? "disabled" : ""}>»</button></span>`
+    : `<span>${state.view.length} ligne(s)</span><span></span>`;
+  renderSummary();
+}
+$("pager").addEventListener("click", (e) => { const b = e.target.closest("button[data-p]"); if (b) { state.page = +b.dataset.p; refresh(); } });
+$("tbody").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-t]"); if (tr) openDetail(tr.dataset.t); });
+$("q").addEventListener("input", (e) => { state.q = e.target.value; state.page = 0; refresh(); });
+$("fStage").addEventListener("change", (e) => { state.stage = e.target.value; state.page = 0; refresh(); });
+$("fSignal").addEventListener("change", (e) => { state.signal = e.target.value; state.page = 0; refresh(); });
+$("pageSize").addEventListener("change", (e) => { state.pageSize = +e.target.value; state.page = 0; refresh(); });
+
+// ---------------------------------------------------------------- CSV export
+$("csvBtn").addEventListener("click", () => {
+  const dec = (v, d) => v == null ? "" : v.toFixed(d).replace(".", ",");
+  const head = ["Ticker", "Nom", "Stade", "Alerte MM30", "Stade en attente", "Signal", "Cours", "Ecart MM30 %", "Pente MM30 %/sem",
+    "MRS", "Sens MRS", "Sem. depuis cassure", "Ratio volume cassure", "Score", "Stop indicatif", "Resistance base", "Indice", "Semaine"];
+  const lines = [head.join(";")];
+  const q = (s) => `"${String(s == null ? "" : s).replace(/"/g, '""')}"`;
+  state.view.forEach((r) => lines.push([q(r.ticker), q(r.name), r.sufficient ? r.stage : "", r.stage_alert ? "oui" : "", r.stage_pending || "",
+    q(r.signal), dec(r.close, 4), dec(r.dist_pct, 2), dec(r.slope, 3), dec(r.mrs, 2), r.mrs_dir == null ? "" : r.mrs_dir,
+    r.weeks_since_up == null ? "" : r.weeks_since_up, dec(r.vol_ratio, 2), dec(r.score, 1), dec(r.stop, 4), dec(r.base_high, 4),
+    q(r.benchmark), r.week].join(";")));
+  const blob = new Blob(["﻿" + lines.join("\r\n")], {type: "text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `weinstein_${META.data_week || "export"}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+// ---------------------------------------------------------------- stage background bands (series primitive)
+class StageBands {
+  constructor(stages, colors) { this.stages = stages; this.colors = colors; this.visible = true; this.runs = StageBands.runs(stages); }
+  static runs(st) {
+    const out = []; let s = 0;
+    for (let i = 1; i <= st.length; i++) if (i === st.length || st[i] !== st[s]) { if (st[s] > 0) out.push([s, i - 1, st[s]]); s = i; }
+    return out;
+  }
+  attached(p) { this.chart = p.chart; this.requestUpdate = p.requestUpdate; }
+  detached() { this.chart = null; }
+  updateAllViews() {}
+  paneViews() {
+    const self = this;
+    return [{
+      zOrder: () => "bottom",
+      renderer: () => ({
+        draw(target) {
+          if (!self.visible || !self.chart) return;
+          const ts = self.chart.timeScale();
+          const range = ts.getVisibleLogicalRange();
+          if (!range) return;
+          const half = ts.options().barSpacing / 2;
+          target.useBitmapCoordinateSpace((scope) => {
+            const ctx = scope.context, hr = scope.horizontalPixelRatio, H = scope.bitmapSize.height;
+            for (const [a, b, s] of self.runs) {
+              if (b < range.from - 1 || a > range.to + 1) continue;
+              const x1 = ts.logicalToCoordinate(a), x2 = ts.logicalToCoordinate(b);
+              if (x1 == null || x2 == null) continue;
+              ctx.fillStyle = self.colors[s];
+              const l = Math.round((x1 - half) * hr), r = Math.round((x2 + half) * hr);
+              ctx.fillRect(l, 0, r - l, H);
+            }
+          });
+        },
+      }),
+    }];
+  }
+}
+
+// ---------------------------------------------------------------- detail chart
+let chart = null, bands = [], series = {};
+function rowOf(t) { return ROWS.find((r) => r.ticker === t); }
+
+function renderChart(ticker, keepRange) {
+  const d = DETAIL[ticker]; if (!d) return;
+  const prevRange = keepRange && chart ? chart.timeScale().getVisibleLogicalRange() : null;
+  if (chart) { chart.remove(); chart = null; }
+  const el = $("chart");
+  const C = {
+    text: cssVar("--text-2"), grid: cssVar("--border"), surface: cssVar("--surface"), up: cssVar("--up"), down: cssVar("--down"),
+    ma: cssVar("--ma"), ma10: cssVar("--ma10"), res: cssVar("--res"), stop: cssVar("--stop"), muted: cssVar("--text-3"),
+  };
+  chart = LWC.createChart(el, {
+    autoSize: true,
+    layout: {background: {type: "solid", color: C.surface}, textColor: C.text, fontSize: 11, attributionLogo: true,
+      panes: {separatorColor: C.grid, separatorHoverColor: C.grid, enableResize: true}},
+    grid: {vertLines: {color: "transparent"}, horzLines: {color: C.grid, style: 1}},
+    rightPriceScale: {borderColor: C.grid},
+    timeScale: {borderColor: C.grid, rightOffset: 4, barSpacing: 7, minBarSpacing: 1},
+    crosshair: {mode: 0},
+    localization: {locale: "fr-FR", dateFormat: "dd/MM/yyyy"},
+  });
+  const n = d.t.length;
+  const last = n - 1;
+  const alpha = (hex, a) => { const h = hex.replace("#", ""); const v = parseInt(h.length === 3 ? h.split("").map((x) => x + x).join("") : h, 16);
+    return `rgba(${(v >> 16) & 255},${(v >> 8) & 255},${v & 255},${a})`; };
+  const dark = currentTheme() === "dark";
+  const bandColors = {1: alpha(cssVar("--s1"), dark ? .09 : .10), 2: alpha(cssVar("--s2"), dark ? .10 : .08),
+    3: alpha(cssVar("--s3"), dark ? .12 : .12), 4: alpha(cssVar("--s4"), dark ? .09 : .09)};
+
+  // pane 0: candles, MA30, MA10, breakout resistance segments
+  const candles = chart.addSeries(LWC.CandlestickSeries, {upColor: C.up, downColor: C.down, borderUpColor: C.up, borderDownColor: C.down,
+    wickUpColor: C.up, wickDownColor: C.down, priceLineVisible: false, lastValueVisible: true,
+    priceFormat: {type: "custom", formatter: fmtPrice, minMove: 0.0001}}, 0);
+  candles.setData(d.t.map((time, i) => {
+    const o = d.o[i] == null ? d.c[i] : d.o[i];
+    const bar = {time, open: o, high: d.h[i] == null ? Math.max(o, d.c[i]) : d.h[i], low: d.l[i] == null ? Math.min(o, d.c[i]) : d.l[i], close: d.c[i]};
+    if (i === last && d.partial) { const col = alpha(d.c[i] >= o ? C.up : C.down, .45); Object.assign(bar, {color: col, borderColor: col, wickColor: col}); }
+    return bar;
+  }));
+  const line = (vals, opts) => {
+    const pf = opts.pane === 1 ? {type: "custom", formatter: fmtVol, minMove: 1} : {type: "custom", formatter: fmtPrice, minMove: 0.0001};
+    const s = chart.addSeries(LWC.LineSeries, Object.assign({lineWidth: 2, priceLineVisible: false, lastValueVisible: false,
+      crosshairMarkerVisible: false, priceFormat: pf}, opts), opts.pane || 0);
+    s.setData(d.t.map((time, i) => vals[i] == null ? {time} : {time, value: vals[i]}));
+    return s;
+  };
+  series.ma = line(d.ma, {color: C.ma, title: "MM30"});
+  series.ma10 = line(d.ma10, {color: C.ma10, lineWidth: 1, title: "MM10", visible: $("tMa10").checked});
+  // resistance of each base that was broken: one short level segment per breakout
+  // (separate series, so consecutive breakouts do not merge into a staircase)
+  d.bu.forEach((i) => {
+    const lvl = d.bh[i]; if (lvl == null) return;
+    const seg = chart.addSeries(LWC.LineSeries, {color: C.res, lineWidth: 1, lineStyle: 2, priceLineVisible: false,
+      lastValueVisible: false, crosshairMarkerVisible: false}, 0);
+    seg.setData([{time: d.t[Math.max(0, i - 10)], value: lvl}, {time: d.t[Math.min(last, i + 1)], value: lvl}]);
+  });
+  const r = rowOf(ticker);
+  if (r && r.base_high != null && r.stage !== 2) candles.createPriceLine({price: r.base_high, color: C.res, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: "Résistance base"});
+  if (r && r.stop != null) candles.createPriceLine({price: r.stop, color: C.stop, lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: "Stop indicatif"});
+
+  const markers = [];
+  d.bu.forEach((i) => {
+    const vr = d.vr[i], ok = vr != null && vr >= META.thresholds.vol_mult;
+    markers.push({time: d.t[i], position: "belowBar", shape: "arrowUp", color: ok ? C.up : C.muted, text: vr == null ? "cassure" : "×" + NF[1].format(vr)});
+  });
+  d.bd.forEach((i) => markers.push({time: d.t[i], position: "aboveBar", shape: "arrowDown", color: C.down, text: "↓ base"}));
+  if (d.partial) markers.push({time: d.t[last], position: "aboveBar", shape: "circle", color: C.muted, text: "en cours"});
+  markers.sort((a, b) => a.time - b.time);
+  LWC.createSeriesMarkers(candles, markers);
+
+  // pane 1: volume
+  const vol = chart.addSeries(LWC.HistogramSeries, {priceFormat: {type: "custom", formatter: fmtVol, minMove: 1}, priceLineVisible: false, lastValueVisible: false}, 1);
+  vol.setData(d.t.map((time, i) => d.v[i] == null ? {time} :
+    {time, value: d.v[i], color: alpha((d.c[i] >= (d.o[i] == null ? d.c[i] : d.o[i])) ? C.up : C.down, (i === last && d.partial) ? .3 : .6)}));
+  series.va = line(d.va, {color: C.text, lineWidth: 1, pane: 1, visible: $("tVolAvg").checked});
+
+  // pane 2: Mansfield RS
+  const mrs = chart.addSeries(LWC.HistogramSeries, {priceLineVisible: false, lastValueVisible: true, priceFormat: {type: "custom", formatter: (v) => fmt(v, 1), minMove: 0.1}}, 2);
+  mrs.setData(d.t.map((time, i) => d.mrs[i] == null ? {time} : {time, value: d.mrs[i], color: alpha(d.mrs[i] >= 0 ? C.up : C.down, .75)}));
+  mrs.createPriceLine({price: 0, color: C.muted, lineWidth: 1, lineStyle: 0, axisLabelVisible: false});
+
+  bands = [candles, vol, mrs].map((s) => { const b = new StageBands(d.st, bandColors); b.visible = $("tBands").checked; s.attachPrimitive(b); return b; });
+  const panes = chart.panes();
+  if (panes[0]) panes[0].setStretchFactor(3.2);
+  if (panes[1]) panes[1].setStretchFactor(1);
+  if (panes[2]) panes[2].setStretchFactor(1.3);
+  const wm = (pi, text) => { if (panes[pi] && LWC.createTextWatermark) LWC.createTextWatermark(panes[pi], {horzAlign: "left", vertAlign: "top",
+    lines: [{text, color: alpha(C.muted.startsWith("#") ? C.muted : "#888888", .9), fontSize: 11}]}); };
+  wm(1, "Volume hebdo"); wm(2, `RS de Mansfield vs ${r ? r.benchmark : ""}`);
+
+  // OHLC legend driven by the crosshair
+  const timeIndex = new Map(d.t.map((t, i) => [t, i]));
+  const legend = (i) => {
+    if (i == null || i < 0 || i > last) i = last;
+    const s = d.st[i];
+    const dt = new Date(d.t[i] * 1000).toISOString().slice(0, 10);
+    $("ohlc").innerHTML =
+      `<span class="g"><b>${esc(ticker)}</b> · sem. ${frDate(dt)}${i === last && d.partial ? " (en cours)" : ""}</span>` +
+      `<span class="g">${s ? `<span class="badge st${s}">S${s}</span>` : ""}</span><br>` +
+      `<span class="g"><span class="k">O</span>${fmtPrice(d.o[i])}</span><span class="g"><span class="k">H</span>${fmtPrice(d.h[i])}</span>` +
+      `<span class="g"><span class="k">B</span>${fmtPrice(d.l[i])}</span><span class="g"><span class="k">C</span><b>${fmtPrice(d.c[i])}</b></span>` +
+      `<span class="g"><span class="k">Vol</span>${fmtVol(d.v[i])}${d.vr[i] != null ? ` (×${fmt(d.vr[i], 1)})` : ""}</span><br>` +
+      `<span class="g" style="color:${C.ma}"><span class="k">MM30</span>${fmtPrice(d.ma[i])}</span>` +
+      `<span class="g"><span class="k">pente</span>${fmtSigned(d.slope[i], 2)} %/sem</span>` +
+      `<span class="g"><span class="k">MRS</span>${fmtSigned(d.mrs[i], 1)}</span>`;
+  };
+  chart.subscribeCrosshairMove((p) => {
+    let i = null;
+    if (p && p.time != null && timeIndex.has(p.time)) i = timeIndex.get(p.time);
+    else if (p && p.logical != null) i = Math.round(p.logical);
+    legend(i);
+  });
+  legend(last);
+  if (prevRange) chart.timeScale().setVisibleLogicalRange(prevRange); else setPeriod(state.years);
+}
+
+function setPeriod(y) {
+  state.years = y;
+  document.querySelectorAll("#periods button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.y === y)));
+  if (!chart || !state.open) return;
+  const n = DETAIL[state.open].t.length;
+  if (!y || n <= 52 * y) chart.timeScale().fitContent();
+  else chart.timeScale().setVisibleLogicalRange({from: n - 52 * y, to: n + 3});
+}
+$("periods").addEventListener("click", (e) => { const b = e.target.closest("button[data-y]"); if (b) setPeriod(+b.dataset.y); });
+$("tMa10").addEventListener("change", (e) => series.ma10 && series.ma10.applyOptions({visible: e.target.checked}));
+$("tVolAvg").addEventListener("change", (e) => series.va && series.va.applyOptions({visible: e.target.checked}));
+$("tBands").addEventListener("change", (e) => { bands.forEach((b) => { b.visible = e.target.checked; b.requestUpdate && b.requestUpdate(); }); });
+
+function renderInfo(r) {
+  const s = r.sufficient ? r.stage : 0;
+  const stopPct = r.stop != null && r.close ? (r.stop / r.close - 1) * 100 : null;
+  const resPct = r.base_high != null && r.close ? (r.base_high / r.close - 1) * 100 : null;
+  const icon = {ok: "✓", ko: "✗", na: "?"};
+  const stLabel = {ok: "OK", ko: "KO", na: "non évaluable"};
+  const checklist = r.checklist.map((c) => `<li class="${c.status}"><span class="ic" aria-label="${stLabel[c.status]}">${icon[c.status]}</span>` +
+    `<span>${esc(c.label)}</span><span class="det">${esc(c.detail)}</span></li>`).join("");
+  let html = `
+    <div class="card"><h3>Situation</h3><dl class="kv">
+      <dt>Stade actuel</dt><dd>${stageBadge(r)} ${s ? STAGE_DESC[s] : ""}</dd>
+      <dt>Depuis</dt><dd>${r.stage_weeks ? r.stage_weeks + " sem. (confirmé)" : "–"}</dd>
+      ${r.stage_alert ? `<dt>Alerte</dt><dd style="color:var(--s3)">⚠ clôture sous la MM30</dd>` : ""}
+      ${r.stage_pending ? `<dt>En attente</dt><dd>passage en Stage ${r.stage_pending} à confirmer</dd>` : ""}
+      <dt>Signal</dt><dd>${sigBadge(r.signal)}</dd>
+      <dt>Score</dt><dd>${r.score == null ? "–" : fmt(r.score, 0) + " / 100"}</dd>
+      <dt>Dernier cours</dt><dd>${fmtPrice(r.close)} <span class="muted">(sem. ${frDate(r.week)})</span></dd>
+      ${r.has_partial && !r.partial_used ? `<dt>Semaine en cours</dt><dd>${fmtPrice(r.partial_close)} <span class="muted">(non utilisée)</span></dd>` : ""}
+      <dt>MM30</dt><dd>${fmtPrice(r.ma)} (${fmtSigned(r.dist_pct, 1)} %)</dd>
+      <dt>Stop indicatif</dt><dd style="color:var(--stop)">${fmtPrice(r.stop)} ${stopPct == null ? "" : `(${fmtSigned(stopPct, 1)} %)`}</dd>
+      <dt>Résistance base</dt><dd>${fmtPrice(r.base_high)} ${resPct == null ? "" : `(${fmtSigned(resPct, 1)} %)`}</dd>
+      <dt>Indice de référence</dt><dd>${esc(r.benchmark)}</dd>
+      <dt>Historique</dt><dd>${r.n_weeks} semaines</dd>
+    </dl></div>
+    <div class="card"><h3>Checklist Weinstein</h3><ul class="check">${checklist}</ul></div>`;
+  if (r.warnings && r.warnings.length) html += `<div class="card"><h3>Avertissements</h3><ul class="warnlist">${r.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`;
+  $("info").innerHTML = html;
+}
+
+function openDetail(ticker, fromHash) {
+  const r = rowOf(ticker); if (!r) return;
+  state.open = ticker; state.sel = ticker;
+  $("dTitle").innerHTML = `${esc(ticker)} ${stageBadge(r)} ${sigBadge(r.signal)}`;
+  $("dName").textContent = [r.name, r.benchmark ? "indice " + r.benchmark : ""].filter(Boolean).join(" · ");
+  renderInfo(r);
+  $("drawer").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false"); $("backdrop").classList.add("open");
+  renderChart(ticker, false);
+  if (!fromHash && decodeURIComponent(location.hash.slice(1)) !== ticker) history.replaceState(null, "", "#" + encodeURIComponent(ticker));
+  highlightRow();
+}
+function closeDetail() {
+  state.open = null;
+  $("drawer").classList.remove("open"); $("drawer").setAttribute("aria-hidden", "true"); $("backdrop").classList.remove("open");
+  if (chart) { chart.remove(); chart = null; }
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+}
+function highlightRow() {
+  const idx = state.view.findIndex((r) => r.ticker === state.sel);
+  if (idx >= 0) { const p = Math.floor(idx / state.pageSize); if (p !== state.page) { state.page = p; } }
+  refresh();
+  const tr = document.querySelector(`tr[data-t="${CSS.escape(state.sel || "")}"]`);
+  if (tr && !state.open) tr.scrollIntoView({block: "nearest"});
+}
+function move(delta) {
+  if (!state.view.length) return;
+  let idx = state.view.findIndex((r) => r.ticker === (state.open || state.sel));
+  idx = idx < 0 ? 0 : Math.max(0, Math.min(state.view.length - 1, idx + delta));
+  const t = state.view[idx].ticker;
+  if (state.open) openDetail(t); else { state.sel = t; highlightRow(); }
+}
+$("closeBtn").addEventListener("click", closeDetail);
+$("backdrop").addEventListener("click", closeDetail);
+$("prevBtn").addEventListener("click", () => move(-1));
+$("nextBtn").addEventListener("click", () => move(1));
+document.addEventListener("keydown", (e) => {
+  const inField = e.target.matches && e.target.matches("input, select, textarea");
+  if (e.key === "Escape") { if (state.open) { closeDetail(); e.preventDefault(); } else if (inField) e.target.blur(); return; }
+  if (inField && !(e.key === "ArrowDown" || e.key === "ArrowUp") ) return;
+  if (inField && e.target.tagName === "SELECT") return;
+  if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+  else if (e.key === "Enter" && state.sel && !state.open) { e.preventDefault(); openDetail(state.sel); }
+  else if (e.key === "/" && !state.open) { e.preventDefault(); $("q").focus(); }
+});
+window.addEventListener("hashchange", () => {
+  const t = decodeURIComponent(location.hash.slice(1));
+  if (t && DETAIL[t]) { if (t !== state.open) openDetail(t, true); } else if (state.open) closeDetail();
+});
+
+// ---------------------------------------------------------------- boot
+// read-only hook used by scripts/verify_dashboard.py
+window.__weinstein = {
+  paneCount: () => (chart ? chart.panes().length : 0),
+  paneSeries: () => (chart ? chart.panes().map((p) => p.getSeries().length) : []),
+  open: () => state.open,
+};
+paintThemeBtn();
+refresh();
+const initial = decodeURIComponent(location.hash.slice(1));
+if (initial && DETAIL[initial]) openDetail(initial, true);
+})();
+</script>
+</body>
+</html>
