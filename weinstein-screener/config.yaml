@@ -1,0 +1,56 @@
+# Weinstein screener configuration. Every key is optional: missing keys fall back
+# to the defaults in weinstein/config.py.
+
+universe: tickers.txt          # file, watchlist name (watchlists/<name>.txt), "sp500", or comma list
+
+data:
+  period_years: 10             # daily history to download (min 5 recommended)
+  cache_dir: cache
+  cache_ttl_hours: 12          # re-download when the cache is older than this
+  batch_size: 50               # tickers per yf.download call
+  max_retries: 3
+  backoff_seconds: 2.0         # exponential: 2s, 4s, 8s...
+  fetch_names: true            # company names via yfinance (cached in cache/names.json)
+  week_close_utc_hour: 22      # a week is "closed" after Friday 22:00 UTC
+  include_partial_week: false  # classify on the unfinished current week (also --include-partial-week)
+
+benchmarks:
+  default: "^GSPC"
+  by_suffix:                   # ticker suffix -> benchmark index
+    .SW: "^SSMI"
+    .PA: "^FCHI"
+    .DE: "^GDAXI"
+    .L: "^FTSE"
+  overrides: {}                # per-ticker override, e.g.  {URA: "^GSPC", KAP.L: "URA"}
+
+indicators:
+  ma_weeks: 30
+  ma_short_weeks: 10
+  slope_lookback: 4            # slope = (MA_t / MA_{t-4} - 1) / 4 * 100  [%/week]
+  flat_threshold: 0.10         # |slope| <= threshold => flat. Calibrate with --diagnose
+  mansfield_weeks: 52
+  mrs_slope_lookback: 4
+  base_lookback: 26            # resistance = highest High of the 26 weeks before the tested week
+  volume_avg_weeks: 4
+  breakout_volume_mult: 2.0    # breakout volume >= 2x the average of the 4 previous weeks
+  fresh_breakout_weeks: 4
+  stop_lookback: 12            # indicative stop = lowest Low of the last 12 weeks
+
+stages:
+  confirm_weeks: 2             # anti-flicker: consecutive weeks needed to confirm a stage change
+
+signals:
+  near_resistance_pct: 5.0     # "watch (base)": Close within 5% below the base resistance
+
+weights:                       # score = weighted % of evaluable bullish criteria met
+  stage2_confirmed: 1.0
+  slope_up: 1.0
+  price_above_ma: 1.0
+  mrs_positive: 1.0
+  mrs_rising: 1.0
+  fresh_breakout: 1.0
+  breakout_volume: 1.0
+
+report:
+  chart_max_weeks: 520         # weeks of chart history embedded per ticker
+  title: "Screener Weinstein — Stage Analysis"

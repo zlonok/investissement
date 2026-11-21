@@ -1,0 +1,10 @@
+# Watchlist uranium : python -m weinstein run --universe uranium
+CCJ     # Cameco
+NXE     # NexGen Energy
+UEC     # Uranium Energy
+DNN     # Denison Mines
+UUUU    # Energy Fuels
+LEU     # Centrus Energy
+KAP.L   # Kazatomprom (GDR Londres -> ^FTSE)
+URA     # Global X Uranium ETF
+URNM    # Sprott Uranium Miners ETF

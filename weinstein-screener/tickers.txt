@@ -1,0 +1,34 @@
+# Univers par défaut : un ticker Yahoo Finance par ligne, '#' pour commenter.
+# --- États-Unis : technologie
+AAPL
+MSFT
+NVDA
+AMZN
+GOOGL
+META
+TSLA
+AMD
+INTC
+NFLX
+PLTR
+# --- États-Unis : autres secteurs
+JPM
+XOM
+CVX
+JNJ
+PFE
+KO
+PG
+WMT
+COST
+BA
+CAT
+DIS
+# --- Suisse (indice de référence ^SSMI via le suffixe .SW)
+NESN.SW
+NOVN.SW
+UBSG.SW
+# --- ETF
+SPY
+URA
+GLD

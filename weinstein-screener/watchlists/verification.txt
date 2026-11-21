@@ -1,0 +1,31 @@
+# Univers de vérification : tickers.txt + un ticker invalide.
+AAPL
+MSFT
+NVDA
+AMZN
+GOOGL
+META
+TSLA
+AMD
+INTC
+NFLX
+PLTR
+JPM
+XOM
+CVX
+JNJ
+PFE
+KO
+PG
+WMT
+COST
+BA
+CAT
+DIS
+NESN.SW
+NOVN.SW
+UBSG.SW
+SPY
+URA
+GLD
+ZZZZINVALID   # ticker volontairement invalide (test de résilience)
