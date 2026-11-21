@@ -40,7 +40,7 @@ def chart_payload(res: TickerResult, max_weeks: int) -> dict:
         "ma": _arr(f["ma"], d), "ma10": _arr(f["ma_short"], d), "va": _arr(f["vol_avg"], 0),
         "mrs": _arr(f["mrs"], 2), "slope": _arr(f["slope"], 3),
         "st": [int(x) for x in f["stage"]],
-        "bh": _arr(f["base_high"], d), "bl": _arr(f["base_low"], d),
+        "bh": _arr(f["base_high"], d),
         "bu": [int(i) for i in idx[f["breakout_up"].to_numpy(dtype=bool)]],
         "bd": [int(i) for i in idx[f["breakout_down"].to_numpy(dtype=bool)]],
         "vr": _arr(f["vol_ratio"], 2),
@@ -115,6 +115,20 @@ CSV_COLUMNS = ["ticker", "name", "stage", "stage_alert", "stage_pending", "signa
                "n_weeks", "sufficient"]
 
 
+CSV_DIGITS = {"score": 1, "dist_pct": 2, "slope": 3, "mrs": 2, "vol_ratio": 2, "mrs_dir": 0, "weeks_since_up": 0}
+
+
+def _csv_value(v, key: str):
+    """French Excel friendly: comma decimals, rounded numbers, oui/non booleans."""
+    if v is None:
+        return ""
+    if isinstance(v, bool):
+        return "oui" if v else "non"
+    if isinstance(v, float):
+        return f"{v:.{CSV_DIGITS.get(key, 4)}f}".replace(".", ",")
+    return v
+
+
 def write_outputs(results: list[TickerResult], names: dict[str, str], failures: dict[str, str], cfg,
                   out_dir: Path, include_partial: bool) -> tuple[Path, Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -126,5 +140,5 @@ def write_outputs(results: list[TickerResult], names: dict[str, str], failures: 
         w = csv.DictWriter(fh, fieldnames=CSV_COLUMNS, extrasaction="ignore", delimiter=";")
         w.writeheader()
         for row in payload["rows"]:
-            w.writerow(row)
+            w.writerow({k: _csv_value(row.get(k), k) for k in CSV_COLUMNS})
     return html_path, csv_path
