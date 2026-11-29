@@ -58,3 +58,25 @@ Journal des choix pris en cours de route (date, choix, justification).
 - **Garde-fou (ajouté après un premier run)** : la p-value Newey-West n'est calculée qu'avec >= 10 épisodes. Au premier run, des
   variantes filtrées à 3 observations affichaient p ≈ 0,000 (erreur-type HAC dégénérée) et 137/416 « significatives » : artefact,
   corrigé. Les cellules avec moins de 10 épisodes n'ont donc pas de p NW (mais gardent n, moyenne, écart vs référence).
+
+# EXTENSION AUX FUTURES FINANCIERS (docs/SPEC_financiers.md)
+
+## 2026-11-29 — Pré-enregistrement des 3 hypothèses inter-marchés (écrit AVANT tout calcul sur les données TFF)
+Aucun résultat sur les futures financiers n'avait été calculé ni consulté à la date de cette entrée. Seules ces 3 hypothèses sont testées ;
+toute autre relation repérée est une piste, jamais un résultat. Définitions figées (pas de modification après calcul) :
+- **Conventions communes** : indicateurs sur la position nette en % de l'OI (voir décision antérieure), fenêtres causales, entrée à la
+  première clôture strictement postérieure à la publication (celle du marché du signal), rendements/drawdowns mesurés sur le prix du marché cible
+  depuis ce même jour d'entrée (jours de bourse du marché cible), horizons 4, 8, 13, 26 semaines, 2010 -> 2026. Seuils principaux 90/10 ; 80/20 en sensibilité
+  (non comptés dans la famille corrigée). Statistiques et significativité identiques à `backtest.py` (Newey-West si >= 10 épisodes + observations
+  indépendantes), comparaison à la référence inconditionnelle de la cible. Correction Benjamini-Hochberg sur l'ensemble des tests principaux des 3 hypothèses.
+- **H1** — Leveraged Funds sur ZN -> rendements du NQ. Signal : rang percentile 156 sem. de la position nette (% OI) LF sur ZN > 90 (côté « high ») ou < 10 (côté « low »).
+  Cible : rendement simple du NQ (`NQ=F`) à h semaines vs référence. 8 tests principaux (2 côtés x 4 horizons).
+- **H2** — Débouclage du carry trade : forte baisse sur 4 semaines de la position nette (% OI) LF sur 6J. Signal : rang percentile 156 sem. de la variation sur 4 sem.
+  < 10 (côté « low » uniquement). Cible : drawdown maximal du NQ sur h semaines (depuis la clôture d'entrée) vs sa moyenne et médiane de référence ; rendement rapporté en complément.
+  4 tests principaux (1 côté x 4 horizons), portant sur le drawdown.
+- **H3** — Cohérence USD reconstruit vs DX. Deux séries, orientées « + = long dollar » : (a) position nette LF du DX (% OI) ; (b) position USD reconstruite à partir des
+  devises 6E/6J/6B/6S/6C/6A (LF, exposition notionnelle). Signal : rang percentile 156 sem. > 90 / < 10 pour chacune. Cible : rendement du DX (`DX-Y.NYB`). 16 tests principaux
+  (2 séries x 2 côtés x 4 horizons). Cohérence : concordance du signe de l'écart vs référence pour les 8 couples (côté, horizon), corrélation des deux percentiles, recouvrement des semaines en signal.
+- **Famille corrigée** : H1 (8) + H2 (4) + H3 (16) = 28 tests, Benjamini-Hochberg.
+- **ES / NQ** : ligne « Consolidated » (13874+ / 20974+). Repli si elle n'existe pas sur toute la période 2006-2026 : E-mini seul (13874A / 209742), à consigner ici.
+- **Taille des contrats** : à relever sur les spécifications officielles du CME, source citée ; arrêt et signalement si inaccessibles.
