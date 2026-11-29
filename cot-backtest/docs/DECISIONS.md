@@ -80,3 +80,37 @@ toute autre relation repérée est une piste, jamais un résultat. Définitions 
 - **Famille corrigée** : H1 (8) + H2 (4) + H3 (16) = 28 tests, Benjamini-Hochberg.
 - **ES / NQ** : ligne « Consolidated » (13874+ / 20974+). Repli si elle n'existe pas sur toute la période 2006-2026 : E-mini seul (13874A / 209742), à consigner ici.
 - **Taille des contrats** : à relever sur les spécifications officielles du CME, source citée ; arrêt et signalement si inaccessibles.
+
+## 2026-11-29 — Données TFF : choix des lignes ES/NQ et renommages (constatés sur les données, avant tout backtest)
+- **ES/NQ : repli sur l'E-mini seul (13874A / 209742)**, selon la règle pré-enregistrée. Les lignes « S&P 500 Consolidated » (13874+) et
+  « NASDAQ-100 Consolidated » (20974+) n'existent qu'à partir du 2010-06-15 (858 semaines contre 1067), ce qui amputerait la chauffe des
+  indicateurs (156/260 semaines) et la sous-période 2010-2017. Le rapport entre l'OI E-mini et l'OI consolidé passe de ≈ 4 (début) à
+  0,98 (fin) : les unités du consolidé semblent avoir changé, autre raison de ne pas l'utiliser. Les Micro E-mini (13874U / 209747),
+  lancés en 2019-2020, représentent ≈ 1,5 % de l'OI récent et sont exclus.
+- **Renommages au 2022-02-08 (même code, même bourse)** : DX « U.S. DOLLAR INDEX » -> « USD INDEX » ; ZN « 10-YEAR U.S. TREASURY NOTES » ->
+  « UST 10Y NOTE » ; 6B « BRITISH POUND STERLING » -> « BRITISH POUND » ; ES/NQ « E-MINI S&P 500 STOCK INDEX » -> « E-MINI S&P 500 » et
+  « NASDAQ-100 STOCK INDEX (MINI) » -> « NASDAQ MINI ». Le contrôle de nom accepte désormais plusieurs libellés par marché (séparés par `|`
+  dans `config/markets.yaml`), sans assouplir le contrôle : tout autre libellé fait échouer le chargement.
+
+## 2026-11-29 — Prix des futures financiers
+- Tickers : ES=F, NQ=F, DX-Y.NYB, ZN=F, 6E=F, 6J=F, 6B=F, 6S=F, 6C=F, 6A=F. Tous renvoient des séries depuis 2005 sans valeur nulle ni
+  négative ; les plus gros mouvements journaliers correspondent à des événements connus (6S -17 % le 2015-01-15, décision de la BNS ;
+  6E +3,3 % le 2015-12-03). Cotation : devises en USD par unité de devise étrangère (6J ≈ 0,0063 USD par yen).
+- `DX-Y.NYB` est l'indice, pas le future : le COT porte sur le future ICE (code 098662). Écart de base/roll non mesuré.
+- Anomalie mineure : un trou de 12 jours dans ZN=F en juin 2008 (période de chauffe, hors fenêtre de test) ; 2 jours de bourse d'ES absents de
+  ZN après 2010. Sans effet sensible, non corrigé.
+- Séries continues front-month : sauts au roll non traités (comme pour les matières premières).
+
+## 2026-11-29 — Position USD reconstruite et basis trade
+- **Taille des contrats (USD reconstruit)** : 6E 125 000 EUR ; 6J 12 500 000 JPY ; 6B 62 500 GBP ; 6S 125 000 CHF ; 6C 100 000 CAD ; 6A 100 000 AUD.
+  **Source : résultats de recherche limités à cmegroup.com** (pages de spécifications illisibles : délais d'attente répétés). La taille du 6S n'est
+  qu'indirectement confirmée (tableau d'options du guide produit FX et taille du Micro CHF = 1/10). **Non lues à la source** ; validées par
+  l'utilisateur (« accepter les valeurs recoupées »). À confirmer sur les spécifications officielles si la position USD devait servir à autre chose qu'une étude exploratoire.
+- Exposition notionnelle d'une devise = position nette du groupe x taille du contrat x dernier cours disponible à la date d'arrêté (jamais postérieur).
+  Position USD = -(somme des expositions en USD) ; > 0 = long dollar. Calculée pour Leveraged Funds et séparément pour Asset Managers.
+  Indicateurs (rang percentile 156 sem., z-score 156 sem.) sur l'exposition notionnelle, comme demandé.
+  La série n'est pas normalisée (cours et OI évoluent) : biais de non-stationnarité assumé ; pas de GBP/CHF/CAD/AUD dans le DX réel (le DX = EUR, JPY, GBP, CAD, SEK, CHF).
+- **Basis trade** : corrélation glissante sur 52 semaines entre la position nette (% OI) des Leveraged Funds et celle des Asset Managers. Seuil
+  de signalement fixé a priori à <= -0,8 (forte symétrie, compatible avec un arbitrage comptant-futures). Indicatif : aucun test ne l'utilise comme filtre.
+- **Drawdown maximal** sur un horizon h : plus bas de (clôture / plus haut depuis l'entrée - 1) entre la clôture d'entrée et la clôture de sortie
+  (valeur négative ou nulle). Comparé à sa moyenne et sa médiane de référence ; Newey-West et observations indépendantes comme pour les rendements.

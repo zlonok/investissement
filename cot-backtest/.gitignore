@@ -7,3 +7,5 @@ data/processed/
 !tests/
 !tests/**
 **/__pycache__/
+output/financiers/results.csv
+output/financiers/report.html

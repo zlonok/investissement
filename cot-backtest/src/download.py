@@ -72,7 +72,8 @@ def load_cot(ms: MarketSet) -> pd.DataFrame:
     # contrôle : le nom du marché doit correspondre au code attendu, à toutes les dates
     for code, m in by_code.items():
         names = df.loc[df["code"] == code, "market_name"].unique()
-        if len(names) == 0 or not all(m.fragment.upper() in n.upper() for n in names):
+        frags = [f.strip().upper() for f in m.fragment.split("|")]  # plusieurs libellés admis si le marché a été renommé
+        if len(names) == 0 or not all(any(f in n.upper() for f in frags) for n in names):
             raise RuntimeError(f"Marché inattendu pour le code {code} ({m.key}) : {names}")
     df["market"] = df["code"].map({c: m.key for c, m in by_code.items()})
     dup = df.duplicated(["market", "report_date"]).sum()

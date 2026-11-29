@@ -30,13 +30,13 @@ sets:
       am: {prefix: Asset_Mgr, label: Asset Manager/Institutional, tested: true}
       dl: {prefix: Dealer,    label: Dealer/Intermediary,     tested: false}
     markets:
-      es: {code: "13874+", fragment: S&P 500 CONSOLIDATED,      ticker: ES=F,      label: S&P 500 (ES),   backtest: true}
-      nq: {code: "20974+", fragment: NASDAQ-100 CONSOLIDATED,   ticker: NQ=F,      label: Nasdaq-100 (NQ), backtest: true}
-      dx: {code: "098662", fragment: USD INDEX,                 ticker: DX-Y.NYB,  label: Dollar Index (DX), backtest: true}
-      zn: {code: "043602", fragment: UST 10Y NOTE,              ticker: ZN=F,      label: T-Note 10 ans (ZN), backtest: true}
+      es: {code: "13874A", fragment: E-MINI S&P 500,      ticker: ES=F,      label: S&P 500 (ES),   backtest: true}
+      nq: {code: "209742", fragment: NASDAQ MINI|NASDAQ-100 STOCK INDEX (MINI),   ticker: NQ=F,      label: Nasdaq-100 (NQ), backtest: true}
+      dx: {code: "098662", fragment: USD INDEX|U.S. DOLLAR INDEX,              ticker: DX-Y.NYB,  label: Dollar Index (DX), backtest: true}
+      zn: {code: "043602", fragment: UST 10Y NOTE|10-YEAR U.S. TREASURY NOTES,              ticker: ZN=F,      label: T-Note 10 ans (ZN), backtest: true}
       6e: {code: "099741", fragment: EURO FX - CHICAGO,         ticker: 6E=F,      label: Euro FX (6E),    backtest: true}
       6j: {code: "097741", fragment: JAPANESE YEN,              ticker: 6J=F,      label: Yen (6J),        backtest: true}
-      6b: {code: "096742", fragment: BRITISH POUND - CHICAGO,   ticker: 6B=F,      label: Livre (6B),      backtest: false}
+      6b: {code: "096742", fragment: BRITISH POUND,   ticker: 6B=F,      label: Livre (6B),      backtest: false}
       6s: {code: "092741", fragment: SWISS FRANC,               ticker: 6S=F,      label: Franc suisse (6S), backtest: false}
       6c: {code: "090741", fragment: CANADIAN DOLLAR,           ticker: 6C=F,      label: Dollar canadien (6C), backtest: false}
       6a: {code: "232741", fragment: AUSTRALIAN DOLLAR,         ticker: 6A=F,      label: Dollar australien (6A), backtest: false}
