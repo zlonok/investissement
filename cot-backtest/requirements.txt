@@ -1,0 +1,9 @@
+cot_reports
+yfinance
+pandas
+pyarrow
+numpy
+statsmodels
+plotly
+pytest
+scipy
