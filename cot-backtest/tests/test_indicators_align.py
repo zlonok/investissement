@@ -3,7 +3,10 @@ import pandas as pd
 import pytest
 
 from src import align
+from src.config import load_set
 from src.indicators import compute_indicators, cot_index, pct_rank, zscore
+
+MS = load_set("commodities")
 
 
 def synthetic_cot(n=400, seed=0):
@@ -15,25 +18,25 @@ def synthetic_cot(n=400, seed=0):
         "pm_long": rng.integers(1e4, 5e4, n), "pm_short": rng.integers(5e4, 1.2e5, n)})
 
 
-INDICATORS = [c for c in compute_indicators(synthetic_cot()).columns if c not in ("market", "report_date")]
+INDICATORS = [c for c in compute_indicators(synthetic_cot(), MS).columns if c not in ("market", "report_date")]
 
 
 @pytest.mark.parametrize("t", [200, 300, 399])
 def test_no_lookahead_in_indicators(t):
     """La valeur à t calculée sur la série complète = celle calculée avec uniquement les données jusqu'à t."""
     cot = synthetic_cot()
-    full = compute_indicators(cot).set_index("report_date")
-    trunc = compute_indicators(cot.iloc[: t + 1]).set_index("report_date")
+    full = compute_indicators(cot, MS).set_index("report_date")
+    trunc = compute_indicators(cot.iloc[: t + 1], MS).set_index("report_date")
     d = cot["report_date"].iloc[t]
     pd.testing.assert_series_equal(full.loc[d, INDICATORS], trunc.loc[d, INDICATORS], check_names=False)
 
 
 def test_future_change_does_not_alter_past_indicators():
     cot = synthetic_cot()
-    base = compute_indicators(cot).set_index("report_date")
+    base = compute_indicators(cot, MS).set_index("report_date")
     cot2 = cot.copy()
     cot2.loc[300:, ["mm_long", "mm_short", "pm_long", "oi"]] *= 3  # on bouleverse le futur
-    alt = compute_indicators(cot2).set_index("report_date")
+    alt = compute_indicators(cot2, MS).set_index("report_date")
     cut = cot["report_date"].iloc[299]
     pd.testing.assert_frame_equal(base.loc[:cut, INDICATORS], alt.loc[:cut, INDICATORS])
 
@@ -76,10 +79,10 @@ def test_entry_strictly_after_publication():
 
 def test_dataset_entry_after_publication_after_report_and_returns_from_entry():
     cot = synthetic_cot(n=700)
-    ind = compute_indicators(cot)
+    ind = compute_indicators(cot, MS)
     days = pd.bdate_range("2006-01-01", "2021-01-01")
     px = pd.DataFrame({"gold": np.linspace(100, 300, len(days))}, index=days)
-    ds = align.build_dataset(ind, px)
+    ds = align.build_dataset(ind, px, MS)
     assert (ds["pub_date"] > ds["report_date"]).all() and (ds["entry_date"] > ds["pub_date"]).all()
     assert ds["entry_date"].min() >= align.BACKTEST_START
     r = ds.iloc[10]

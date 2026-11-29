@@ -1,8 +1,10 @@
-"""Pipeline complet : python -m src.run_all"""
+"""Pipeline complet : python -m src.run_all [--set commodities|financials|all]"""
+import argparse
 from pathlib import Path
 
 from src.align import build_dataset
 from src.backtest import run_backtest
+from src.config import load_set
 from src.download import load_cot, load_prices
 from src.indicators import compute_indicators
 from src.report import build_report
@@ -10,17 +12,26 @@ from src.report import build_report
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def main():
+def run_set(name: str):
+    ms = load_set(name)
     (ROOT / "data" / "processed").mkdir(parents=True, exist_ok=True)
-    (ROOT / "output").mkdir(exist_ok=True)
-    cot, prices = load_cot(), load_prices()
-    ds = build_dataset(compute_indicators(cot), prices)
-    ds.to_parquet(ROOT / "data" / "processed" / "dataset.parquet")
-    res = run_backtest(ds)
-    res.to_csv(ROOT / "output" / "results.csv", index=False)
-    build_report(ds, res, prices)
-    print(f"dataset: {len(ds)} lignes ; résultats: {len(res)} lignes ; famille principale: {int(res.family_main.sum())} tests")
+    ms.output_dir.mkdir(parents=True, exist_ok=True)
+    cot, prices = load_cot(ms), load_prices(ms)
+    ds = build_dataset(compute_indicators(cot, ms), prices, ms)
+    ds.to_parquet(ROOT / "data" / "processed" / ms.processed_name)
+    res = run_backtest(ds, ms)
+    res.to_csv(ms.output_dir / "results.csv", index=False)
+    build_report(ds, res, prices, ms)
+    print(f"[{name}] dataset: {len(ds)} lignes ; résultats: {len(res)} lignes ; famille principale: {int(res.family_main.sum())} tests")
     return ds, res
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--set", default="commodities", choices=["commodities", "financials", "all"])
+    a = ap.parse_args()
+    for name in (["commodities", "financials"] if a.set == "all" else [a.set]):
+        run_set(name)
 
 
 if __name__ == "__main__":

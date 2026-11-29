@@ -11,10 +11,9 @@ from scipy import stats
 from statsmodels.stats.multitest import multipletests
 
 from src.align import HORIZONS
-from src.indicators import GROUPS
+from src.config import MarketSet
 
 MIN_EPISODES_NW = 10  # sous ce nombre d'épisodes, l'erreur-type HAC n'est pas fiable : p-value non calculée
-INDICATORS = ["cotidx26", "cotidx156", "pct156", "pct260", "z156"]
 # niveaux (haut, bas) exprimés en rang percentile ; main = niveaux du cahier des charges, le reste = sensibilité
 LEVELS = {"95/5": 95, "90/10": 90, "85/15": 85, "80/20": 80, "75/25": 75, "70/30": 70}
 MAIN_LEVELS = ("90/10", "80/20")
@@ -54,7 +53,7 @@ def newey_west(y: np.ndarray, sig: np.ndarray, filt: np.ndarray | None, h: int):
     return r.params[1], r.tvalues[1], r.pvalues[1]
 
 
-def cell_stats(y, sig, filt, h):
+def cell_stats(y, sig, filt, h, dd=None):
     """Statistiques d'une cellule (une série de rendements y, un signal booléen, un filtre de tendance optionnel)."""
     ref_mask = filt if filt is not None else np.ones(len(y), bool)
     ref_mean, ref_hit = (y[ref_mask].mean(), (y[ref_mask] > 0).mean()) if ref_mask.sum() else (np.nan, np.nan)
@@ -71,10 +70,16 @@ def cell_stats(y, sig, filt, h):
         out.update(indep_mean=yi.mean(), indep_t=t, indep_p=p)
     nan3 = (np.nan, np.nan, np.nan)
     out["nw_coef"], out["nw_t"], out["nw_p"] = newey_west(y, sig, filt, h) if out["n_episodes"] >= MIN_EPISODES_NW else nan3
+    if dd is not None:  # drawdown maximal sur l'horizon (négatif) : même signal, même référence, même garde-fou
+        out.update(dd_ref_mean=dd[ref_mask].mean(), dd_ref_median=np.median(dd[ref_mask]))
+        if n:
+            out.update(dd_mean=dd[sig].mean(), dd_median=np.median(dd[sig]), dd_diff_mean=dd[sig].mean() - dd[ref_mask].mean())
+        out["dd_nw_coef"], out["dd_nw_t"], out["dd_nw_p"] = (
+            newey_west(dd, sig, filt, h) if out["n_episodes"] >= MIN_EPISODES_NW else nan3)
     return out
 
 
-def run_backtest(ds: pd.DataFrame) -> pd.DataFrame:
+def run_backtest(ds: pd.DataFrame, ms: MarketSet) -> pd.DataFrame:
     rows = []
     for market, m in ds.groupby("market"):
         m = m.sort_values("report_date").reset_index(drop=True)
@@ -83,15 +88,17 @@ def run_backtest(ds: pd.DataFrame) -> pd.DataFrame:
             if lo: mask &= (m["entry_date"] >= lo).to_numpy()
             if hi: mask &= (m["entry_date"] <= hi).to_numpy()
             sub = m[mask].reset_index(drop=True)
-            for g in GROUPS:
-                for ind in INDICATORS:
+            for g in ms.tested_groups:
+                for ind in ms.indicators:
                     x = sub[f"{g}_{ind}"].to_numpy()
                     for h in HORIZONS:
                         ret = sub[f"ret_{h}w"].to_numpy()
+                        ddv = sub[f"dd_{h}w"].to_numpy() if ms.drawdown else None
                         valid = ~np.isnan(x) & ~np.isnan(ret)
                         if valid.sum() < 50:
                             continue
                         xv, yv = x[valid], ret[valid]
+                        dv = ddv[valid] if ms.drawdown else None
                         trend = {"stage2": sub["stage2"].to_numpy()[valid], "stage4": sub["stage4"].to_numpy()[valid]}
                         for lvl, pct in LEVELS.items():
                             t_hi, t_lo = threshold(ind, pct)
@@ -99,7 +106,7 @@ def run_backtest(ds: pd.DataFrame) -> pd.DataFrame:
                                 for fname, fkey in FILTERS.items():
                                     filt = trend[fkey] if fkey else None
                                     sig = sig0 & filt if fkey else sig0
-                                    s = cell_stats(yv, sig, filt, h)
+                                    s = cell_stats(yv, sig, filt, h, dv)
                                     rows.append(dict(market=market, period=pname, group=g, indicator=ind, level=lvl,
                                                      side=side, filter=fname, horizon_w=h, **s))
     res = pd.DataFrame(rows)

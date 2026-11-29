@@ -1,0 +1,42 @@
+# Jeux de marchés. Chaque jeu = un type de rapport COT + des groupes de participants + des marchés.
+# Les noms de colonnes COT sont construits comme <prefix>_Positions_{Long,Short}_All (vérifié dans les données réelles).
+sets:
+  commodities:
+    cot_report: disaggregated_fut          # nom du type de rapport dans cot_reports
+    raw_tag: disagg_fut                    # préfixe des fichiers de cache parquet
+    output_dir: output
+    processed_name: dataset.parquet
+    drawdown: false
+    show_oi: false
+    indicators: [cotidx26, cotidx156, pct156, pct260, z156]
+    groups:                                # clé courte -> préfixe de colonnes COT
+      mm: {prefix: M_Money,  label: Managed Money,      tested: true}
+      pm: {prefix: Prod_Merc, label: Producer/Merchant, tested: true}
+    markets:
+      copper: {code: "085692", fragment: COPPER,                      ticker: HG=F, label: Cuivre (HG), backtest: true}
+      gold:   {code: "088691", fragment: GOLD - COMMODITY EXCHANGE,   ticker: GC=F, label: Or (GC),     backtest: true}
+      silver: {code: "084691", fragment: SILVER - COMMODITY EXCHANGE, ticker: SI=F, label: Argent (SI), backtest: true}
+
+  financials:
+    cot_report: traders_in_financial_futures_fut
+    raw_tag: tff_fut
+    output_dir: output/financiers
+    processed_name: dataset_financiers.parquet
+    drawdown: true
+    show_oi: true
+    indicators: [cotidx26, cotidx156, pct156, pct260, z156, d4pct156]
+    groups:
+      lf: {prefix: Lev_Money, label: Leveraged Funds,         tested: true}
+      am: {prefix: Asset_Mgr, label: Asset Manager/Institutional, tested: true}
+      dl: {prefix: Dealer,    label: Dealer/Intermediary,     tested: false}
+    markets:
+      es: {code: "13874+", fragment: S&P 500 CONSOLIDATED,      ticker: ES=F,      label: S&P 500 (ES),   backtest: true}
+      nq: {code: "20974+", fragment: NASDAQ-100 CONSOLIDATED,   ticker: NQ=F,      label: Nasdaq-100 (NQ), backtest: true}
+      dx: {code: "098662", fragment: USD INDEX,                 ticker: DX-Y.NYB,  label: Dollar Index (DX), backtest: true}
+      zn: {code: "043602", fragment: UST 10Y NOTE,              ticker: ZN=F,      label: T-Note 10 ans (ZN), backtest: true}
+      6e: {code: "099741", fragment: EURO FX - CHICAGO,         ticker: 6E=F,      label: Euro FX (6E),    backtest: true}
+      6j: {code: "097741", fragment: JAPANESE YEN,              ticker: 6J=F,      label: Yen (6J),        backtest: true}
+      6b: {code: "096742", fragment: BRITISH POUND - CHICAGO,   ticker: 6B=F,      label: Livre (6B),      backtest: false}
+      6s: {code: "092741", fragment: SWISS FRANC,               ticker: 6S=F,      label: Franc suisse (6S), backtest: false}
+      6c: {code: "090741", fragment: CANADIAN DOLLAR,           ticker: 6C=F,      label: Dollar canadien (6C), backtest: false}
+      6a: {code: "232741", fragment: AUSTRALIAN DOLLAR,         ticker: 6A=F,      label: Dollar australien (6A), backtest: false}

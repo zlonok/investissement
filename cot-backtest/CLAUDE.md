@@ -1,10 +1,14 @@
 # CLAUDE.md — cot-backtest
 
 Projet : tester empiriquement si le positionnement COT (CFTC) a un pouvoir prédictif sur les
-rendements futurs de matières premières. La rigueur méthodologique prime sur un résultat flatteur.
+rendements futurs de marchés à terme (matières premières et futures financiers). La rigueur
+méthodologique prime sur un résultat flatteur.
 
-Le cahier des charges complet est dans `docs/SPEC.md`. Les choix méthodologiques pris en cours
-de route sont consignés dans `docs/DECISIONS.md`.
+Cahiers des charges :
+- `docs/SPEC.md` : matières premières (rapport Disaggregated).
+- `docs/SPEC_financiers.md` : indices actions, dollar, taux, devises (rapport TFF).
+
+Les choix méthodologiques pris en cours de route sont consignés dans `docs/DECISIONS.md`.
 
 ## Langue
 - Échanges, commentaires de haut niveau et rapports (`output/conclusions.md`) : français.

@@ -8,6 +8,8 @@ import pandas as pd
 from pandas.tseries.holiday import USFederalHolidayCalendar
 from pandas.tseries.offsets import CustomBusinessDay
 
+from src.config import MarketSet
+
 HORIZONS = (4, 8, 13, 26)  # semaines
 BACKTEST_START = pd.Timestamp("2010-01-01")
 MA_WEEKS = 30
@@ -46,18 +48,24 @@ def entry_date(pub: pd.Timestamp, trading_days: pd.DatetimeIndex) -> pd.Timestam
     return trading_days[i] if i < len(trading_days) else pd.NaT
 
 
-def forward_returns(close: pd.Series, entries: pd.Series) -> pd.DataFrame:
-    """Rendement simple entre la clôture d'entrée et la première clôture >= entrée + h semaines (NaN si hors données)."""
+def forward_returns(close: pd.Series, entries: pd.Series, with_dd: bool = False) -> pd.DataFrame:
+    """Rendement simple entre la clôture d'entrée et la première clôture >= entrée + h semaines (NaN si hors données).
+    Avec `with_dd` : drawdown maximal (négatif) de la clôture d'entrée à la clôture de sortie, par rapport au plus haut
+    atteint depuis l'entrée."""
     idx = close.index
-    out = {}
-    for h in HORIZONS:
-        r = []
-        for d in entries:
-            if pd.isna(d):
-                r.append(np.nan); continue
-            j = idx.searchsorted(d + pd.Timedelta(weeks=h), side="left")
-            r.append(close.iloc[j] / close.loc[d] - 1 if j < len(idx) else np.nan)
-        out[f"ret_{h}w"] = r
+    vals = close.to_numpy()
+    out = {f"ret_{h}w": [] for h in HORIZONS}
+    if with_dd:
+        out.update({f"dd_{h}w": [] for h in HORIZONS})
+    for d in entries:
+        i0 = idx.get_loc(d) if not pd.isna(d) else None
+        for h in HORIZONS:
+            j = idx.searchsorted(d + pd.Timedelta(weeks=h), side="left") if i0 is not None else None
+            ok = j is not None and j < len(idx)
+            out[f"ret_{h}w"].append(vals[j] / vals[i0] - 1 if ok else np.nan)
+            if with_dd:
+                seg = vals[i0:j + 1] if ok else None
+                out[f"dd_{h}w"].append((seg / np.maximum.accumulate(seg) - 1).min() if ok else np.nan)
     return pd.DataFrame(out, index=entries.index)
 
 
@@ -72,16 +80,18 @@ def weekly_trend(close: pd.Series) -> pd.DataFrame:
                          "stage4": (w < ma) & falling & ma.notna()})
 
 
-def build_dataset(ind: pd.DataFrame, prices: pd.DataFrame) -> pd.DataFrame:
+def build_dataset(ind: pd.DataFrame, prices: pd.DataFrame, ms: MarketSet) -> pd.DataFrame:
     """Une ligne par (marché, semaine d'arrêté) : indicateurs + dates + rendements futurs + tendance connue à la publication."""
     frames = []
     for market, g in ind.groupby("market"):
+        if market not in ms.backtest_markets:
+            continue
         close = prices[market].dropna()
         g = g.sort_values("report_date").copy()
         g["pub_date"] = g["report_date"].map(publication_date)
         g["entry_date"] = [entry_date(p, close.index) for p in g["pub_date"]]
         g["entry_price"] = g["entry_date"].map(close)
-        g = g.join(forward_returns(close, g["entry_date"]).set_index(g.index))
+        g = g.join(forward_returns(close, g["entry_date"], with_dd=ms.drawdown).set_index(g.index))
         # tendance : dernière barre hebdo terminée AVANT l'entrée et au plus tard à la publication
         tr = weekly_trend(close)
         tr["week_end"] = tr["week_end"].astype("datetime64[ns]")
