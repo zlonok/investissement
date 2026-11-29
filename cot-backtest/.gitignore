@@ -9,3 +9,5 @@ data/processed/
 **/__pycache__/
 output/financiers/results.csv
 output/financiers/report.html
+output/results.csv
+output/report.html
